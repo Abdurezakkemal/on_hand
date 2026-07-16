@@ -86,6 +86,9 @@ export default function ProviderDetail() {
       setSendSuccess('Request sent! Track it under "My Requests".');
       setMessageText('');
       setScheduledDate('');
+      // Bug 2 fix: close the form after success but DON'T hide the "Send Service Request" button.
+      // The API has no restriction on multiple pending requests to the same provider, so the
+      // customer should be able to send another request if they want to.
       setShowRequestForm(false);
     } catch (err) {
       setSendError(err.message);
@@ -106,18 +109,24 @@ export default function ProviderDetail() {
     <>
       {/* ── Provider header card ─────────────────────────── */}
       <div className="card">
-        <div className="provider-hero">
-          <div className="provider-hero-avatar">{initial}</div>
-          <div className="provider-hero-info">
-            <h1>
-              {provider.name}
-              <span className={`badge ${statusInfo.className}`}>{statusInfo.label}</span>
-            </h1>
-            <p className="muted">
-              {provider.category || 'Uncategorized'}
-              {provider.location ? ` · 📍 ${provider.location}` : ''}
-            </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8, marginBottom: 'var(--space-4)' }}>
+          <div className="provider-hero" style={{ marginBottom: 0, flex: 1 }}>
+            <div className="provider-hero-avatar">{initial}</div>
+            <div className="provider-hero-info">
+              <h1>
+                {provider.name}
+                <span className={`badge ${statusInfo.className}`}>{statusInfo.label}</span>
+              </h1>
+              <p className="muted">
+                {provider.category || 'Uncategorized'}
+                {provider.location ? ` · 📍 ${provider.location}` : ''}
+              </p>
+            </div>
           </div>
+          {/* Fix 5: Refresh button */}
+          <button className="btn secondary" onClick={load} style={{ fontSize: 13, flexShrink: 0 }}>
+            ↻ Refresh
+          </button>
         </div>
 
         {provider.bio && (
@@ -154,28 +163,36 @@ export default function ProviderDetail() {
 
         <hr className="divider" />
 
-        {/* Request button / form */}
+        {/* Bug 2 fix: always show the "Send Service Request" button for eligible customers.
+            sendSuccess is displayed BELOW the button, not instead of it, so they can send another. */}
         {canRequest && !showRequestForm && (
           <div className="btn-row">
             <button
               id="send-request-btn"
               className="btn"
-              onClick={() => setShowRequestForm(true)}
+              onClick={() => { setSendSuccess(''); setSendError(''); setShowRequestForm(true); }}
             >
               Send Service Request
             </button>
           </div>
         )}
 
+        {/* Fix 7: relabelled Message field with logistics-focused label + placeholder */}
         {canRequest && showRequestForm && (
           <form onSubmit={handleSendRequest} style={{ marginTop: 'var(--space-4)' }}>
             <div className="form-group">
-              <label htmlFor="req-message">Message</label>
+              <label htmlFor="req-message">
+                Message to provider{' '}
+                <span className="muted" style={{ fontWeight: 400 }}>
+                  (include your address, budget, and any other details they&apos;ll need)
+                </span>
+              </label>
               <textarea
                 id="req-message"
                 value={message}
                 onChange={(e) => setMessageText(e.target.value)}
-                placeholder="Describe what you need…"
+                placeholder="e.g. 123 Main St, Apt 4 — need 2 rooms cleaned, budget around $80, please bring supplies."
+                rows={4}
               />
             </div>
             <div className="form-group">
@@ -204,7 +221,7 @@ export default function ProviderDetail() {
           </form>
         )}
 
-        {sendSuccess && <p className="success-text">✓ {sendSuccess}</p>}
+        {sendSuccess && <p className="success-text" style={{ marginTop: 'var(--space-3)' }}>✓ {sendSuccess}</p>}
         {!user && (
           <p className="muted" style={{ marginTop: 'var(--space-3)' }}>
             Log in as a customer to send a request.

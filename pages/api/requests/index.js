@@ -1,5 +1,9 @@
 import dbConnect from '../../../lib/dbConnect';
 import ServiceRequest from '../../../models/ServiceRequest';
+// IMPORTANT: User must be imported here so Mongoose registers the 'User' model
+// before .populate() tries to resolve the ref — in Next.js API routes each
+// handler can run in a fresh module context where User may not yet be loaded.
+import User from '../../../models/User';
 import Review from '../../../models/Review';
 import { getUserFromReq } from '../../../lib/auth';
 
@@ -14,11 +18,11 @@ export default async function handler(req, res) {
       // A logged-in user might be a customer (requests they sent) or a
       // provider (requests they received) - return whichever applies.
       const asCustomer = await ServiceRequest.find({ customerId: user.id })
-        .populate('providerId', 'name')
+        .populate('providerId', 'name phone')
         .sort({ createdAt: -1 });
 
       const asProvider = await ServiceRequest.find({ providerId: user.id })
-        .populate('customerId', 'name')
+        .populate('customerId', 'name phone')
         .sort({ createdAt: -1 });
 
       const completedSentIds = asCustomer
@@ -29,16 +33,28 @@ export default async function handler(req, res) {
       }).select('serviceRequestId');
       const reviewedIds = new Set(existingReviews.map((rv) => rv.serviceRequestId.toString()));
 
-      const format = (r, otherPartyField, otherPartyLabel) => ({
-        id: r._id,
-        message: r.message,
-        category: r.category,
-        status: r.status,
-        scheduledDate: r.scheduledDate,
-        createdAt: r.createdAt,
-        completedAt: r.completedAt,
-        [otherPartyLabel]: r[otherPartyField] ? r[otherPartyField].name : 'Unknown',
-      });
+      // Phone is only revealed once both sides have agreed (accepted or completed).
+      const shouldSharePhone = (status) =>
+        status === 'accepted' || status === 'completed';
+
+      const format = (r, otherPartyField, otherPartyLabel) => {
+        const otherParty = r[otherPartyField];
+        const contactPhone =
+          shouldSharePhone(r.status) && otherParty && otherParty.phone
+            ? otherParty.phone
+            : null;
+        return {
+          id: r._id,
+          message: r.message,
+          category: r.category,
+          status: r.status,
+          scheduledDate: r.scheduledDate,
+          createdAt: r.createdAt,
+          completedAt: r.completedAt,
+          [otherPartyLabel]: otherParty ? otherParty.name : 'Unknown',
+          otherPartyPhone: contactPhone,
+        };
+      };
 
       return res.status(200).json({
         sent: asCustomer.map((r) => ({
@@ -46,7 +62,10 @@ export default async function handler(req, res) {
           providerUserId: r.providerId ? r.providerId._id : null,
           hasReview: reviewedIds.has(r._id.toString()),
         })),
-        received: asProvider.map((r) => format(r, 'customerId', 'customerName')),
+        received: asProvider.map((r) => ({
+          ...format(r, 'customerId', 'customerName'),
+          customerUserId: r.customerId ? r.customerId._id : null,
+        })),
       });
     } catch (err) {
       console.error('list requests error:', err);

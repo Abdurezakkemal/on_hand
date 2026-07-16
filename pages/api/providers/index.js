@@ -48,7 +48,7 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'Only providers have a provider profile' });
       }
 
-      const { category, bio, location, photoUrl } = req.body || {};
+      const { category, bio, location, photoUrl, phone } = req.body || {};
 
       const profile = await ProviderProfile.findOneAndUpdate(
         { userId: user.id },
@@ -62,6 +62,11 @@ export default async function handler(req, res) {
         },
         { new: true, upsert: true }
       );
+
+      // Update phone on the User document if provided (Fix 8).
+      if (phone !== undefined) {
+        await User.findByIdAndUpdate(user.id, { phone: phone.trim() });
+      }
 
       // photoUrl affects the trust score formula, so recalculate.
       await recalculateTrustScore(user.id);

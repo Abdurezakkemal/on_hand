@@ -8,6 +8,7 @@ export default function Register() {
   const [email, setEmail]         = useState('');
   const [password, setPassword]   = useState('');
   const [role, setRole]           = useState('customer');
+  const [phone, setPhone]         = useState('');
   const [error, setError]         = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -19,7 +20,7 @@ export default function Register() {
       const res  = await fetch('/api/auth/register', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ name, email, password, role }),
+        body:    JSON.stringify({ name, email, password, role, phone: phone.trim() }),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'Registration failed'); return; }
@@ -80,6 +81,20 @@ export default function Register() {
               <option value="customer">Customer (looking for services)</option>
               <option value="provider">Provider (offering services)</option>
             </select>
+          </div>
+          {/* Fix 8: optional phone — shared with the other party only once a request is accepted */}
+          <div className="form-group">
+            <label htmlFor="reg-phone">Phone number <span className="muted">(optional)</span></label>
+            <input
+              id="reg-phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="e.g. (555) 123-4567"
+            />
+            <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+              Only shared with the other party once a request is accepted.
+            </p>
           </div>
           {error && <p className="error-text">⚠ {error}</p>}
           <button className="btn" type="submit" disabled={submitting} style={{ width: '100%', marginTop: 4 }}>

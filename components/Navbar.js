@@ -23,7 +23,10 @@ export default function Navbar() {
           {!loading && user && user.role === 'provider' && (
             <Link href="/profile">My Profile</Link>
           )}
-          {!loading && user && <Link href="/admin/verifications">Admin Queue</Link>}
+          {/* Fix 6: only show Admin Queue link if the server confirmed isAdmin */}
+          {!loading && user && user.isAdmin && (
+            <Link href="/admin/verifications">Admin Queue</Link>
+          )}
           {!loading && !user && <Link href="/login">Log In</Link>}
           {!loading && !user && <Link href="/register">Sign Up</Link>}
           {!loading && user && (

@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'Provider not found' });
     }
 
-    const user = await User.findById(id).select('name');
+    const user = await User.findById(id).select('name phone');
     if (!user) {
       return res.status(404).json({ error: 'Provider not found' });
     }
@@ -35,6 +35,8 @@ export default async function handler(req, res) {
         bio: profile.bio,
         location: profile.location,
         photoUrl: profile.photoUrl,
+        // Own phone — only exposed here for the provider editing their own profile.
+        phone: user.phone || '',
         verificationStatus: profile.verificationStatus,
         trustScore: profile.trustScore,
         completedJobs: profile.completedJobs,

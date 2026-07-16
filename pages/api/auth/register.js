@@ -1,7 +1,7 @@
 import dbConnect from '../../../lib/dbConnect';
 import User from '../../../models/User';
 import ProviderProfile from '../../../models/ProviderProfile';
-import { hashPassword, signToken } from '../../../lib/auth';
+import { hashPassword, signToken, isAdminEmail } from '../../../lib/auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { name, email, password, role } = req.body || {};
+    const { name, email, password, role, phone } = req.body || {};
 
     if (!name || !email || !password || !role) {
       return res
@@ -44,17 +44,19 @@ export default async function handler(req, res) {
       email: email.toLowerCase().trim(),
       passwordHash,
       role,
+      phone: phone ? phone.trim() : '',
     });
 
     if (role === 'provider') {
       await ProviderProfile.create({ userId: user._id });
     }
 
+    const admin = isAdminEmail(user.email);
     const token = signToken({ id: user._id.toString(), email: user.email, role: user.role, name: user.name });
 
     return res.status(201).json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, phone: user.phone || '', isAdmin: admin },
     });
   } catch (err) {
     console.error('register error:', err);

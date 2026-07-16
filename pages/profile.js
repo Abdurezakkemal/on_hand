@@ -29,11 +29,16 @@ export default function Profile() {
   const router = useRouter();
 
   const [profile, setProfile]       = useState(null);
+  // Edit-form state (only used while isEditing === true)
   const [category, setCategory]     = useState('');
   const [bio, setBio]               = useState('');
   const [location, setLocation]     = useState('');
   const [photoUrl, setPhotoUrl]     = useState('');
+  const [phone, setPhone]           = useState('');
   const [docFile, setDocFile]       = useState(null);
+
+  // Fix 3: default to read-only view; flip to true to show edit form.
+  const [isEditing, setIsEditing]   = useState(false);
 
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState('');
@@ -59,6 +64,7 @@ export default function Profile() {
       setBio(data.provider.bio || '');
       setLocation(data.provider.location || '');
       setPhotoUrl(data.provider.photoUrl || '');
+      setPhone(data.provider.phone || '');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -74,15 +80,30 @@ export default function Profile() {
     try {
       await apiFetch('/api/providers', {
         method: 'POST',
-        body: JSON.stringify({ category, bio, location, photoUrl }),
+        body: JSON.stringify({ category, bio, location, photoUrl, phone }),
       });
       setMessage('Profile saved successfully.');
+      setIsEditing(false);
       loadProfile();
     } catch (err) {
       setError(err.message);
     } finally {
       setSavingProfile(false);
     }
+  };
+
+  const handleCancelEdit = () => {
+    // Reset edit fields back to saved profile values and return to view mode.
+    if (profile) {
+      setCategory(profile.category || '');
+      setBio(profile.bio || '');
+      setLocation(profile.location || '');
+      setPhotoUrl(profile.photoUrl || '');
+      setPhone(profile.phone || '');
+    }
+    setError('');
+    setMessage('');
+    setIsEditing(false);
   };
 
   const handleSubmitDoc = async (e) => {
@@ -122,8 +143,14 @@ export default function Profile() {
 
   return (
     <>
-      <h1>My Profile</h1>
-      <p className="subtitle">Keep this up to date — it&apos;s what customers see.</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 'var(--space-2)' }}>
+        <h1 style={{ margin: 0 }}>My Profile</h1>
+        {/* Fix 5: manual refresh button */}
+        <button className="btn secondary" onClick={loadProfile} style={{ fontSize: 13 }}>
+          ↻ Refresh
+        </button>
+      </div>
+      <p className="subtitle">What customers see when they view your listing.</p>
 
       {/* ── Trust Score card ──────────────────────────────── */}
       <div className="card">
@@ -175,50 +202,113 @@ export default function Profile() {
         </p>
       </div>
 
-      {/* ── Edit Profile card ─────────────────────────────── */}
+      {/* ── Fix 3: Profile card — read-only view by default ─ */}
       <div className="card">
-        <h2>Edit Profile</h2>
-        <form onSubmit={handleSaveProfile}>
-          <div className="form-group">
-            <label htmlFor="prof-category">Category</label>
-            <select id="prof-category" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">Select a category</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-          <div className="form-group">
-            <label htmlFor="prof-bio">Bio</label>
-            <textarea
-              id="prof-bio"
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Tell customers about your experience…"
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="prof-location">Location</label>
-            <input
-              id="prof-location"
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. Downtown, Springfield"
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="prof-photo">Photo URL (optional)</label>
-            <input
-              id="prof-photo"
-              type="text"
-              value={photoUrl}
-              onChange={(e) => setPhotoUrl(e.target.value)}
-              placeholder="https://…"
-            />
-          </div>
-          <button className="btn" type="submit" disabled={savingProfile}>
-            {savingProfile ? 'Saving…' : 'Save Profile'}
-          </button>
-        </form>
+        {!isEditing ? (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
+              <h2 style={{ margin: 0 }}>Profile</h2>
+              <button className="btn secondary" onClick={() => setIsEditing(true)}>
+                ✏ Edit Profile
+              </button>
+            </div>
+
+            {profile.photoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profile.photoUrl}
+                alt={profile.name}
+                style={{ width: 72, height: 72, borderRadius: 12, objectFit: 'cover', marginBottom: 'var(--space-4)', border: '2px solid var(--color-border)' }}
+              />
+            )}
+
+            <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 16px', fontSize: 14 }}>
+              <dt className="muted">Name</dt>
+              <dd style={{ margin: 0 }}>{profile.name}</dd>
+
+              <dt className="muted">Category</dt>
+              <dd style={{ margin: 0 }}>{profile.category || <span className="muted">Not set</span>}</dd>
+
+              <dt className="muted">Location</dt>
+              <dd style={{ margin: 0 }}>{profile.location || <span className="muted">Not set</span>}</dd>
+
+              <dt className="muted">Bio</dt>
+              <dd style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{profile.bio || <span className="muted">Not set</span>}</dd>
+
+              <dt className="muted">Phone</dt>
+              <dd style={{ margin: 0 }}>
+                {profile.phone
+                  ? profile.phone
+                  : <span className="muted">Not set — add one so customers can reach you once accepted</span>}
+              </dd>
+            </dl>
+          </>
+        ) : (
+          <>
+            <h2>Edit Profile</h2>
+            <form onSubmit={handleSaveProfile}>
+              <div className="form-group">
+                <label htmlFor="prof-category">Category</label>
+                <select id="prof-category" value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="">Select a category</option>
+                  {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="form-group">
+                <label htmlFor="prof-bio">Bio</label>
+                <textarea
+                  id="prof-bio"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Tell customers about your experience…"
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="prof-location">Location</label>
+                <input
+                  id="prof-location"
+                  type="text"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="e.g. Downtown, Springfield"
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="prof-photo">Photo URL (optional)</label>
+                <input
+                  id="prof-photo"
+                  type="text"
+                  value={photoUrl}
+                  onChange={(e) => setPhotoUrl(e.target.value)}
+                  placeholder="https://…"
+                />
+              </div>
+              {/* Fix 8: phone field for existing providers to add/update */}
+              <div className="form-group">
+                <label htmlFor="prof-phone">Phone number <span className="muted">(optional)</span></label>
+                <input
+                  id="prof-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="e.g. (555) 123-4567"
+                />
+                <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                  Only shared with a customer once their request is accepted.
+                </p>
+              </div>
+              {error && <p className="error-text">⚠ {error}</p>}
+              <div className="btn-row">
+                <button className="btn" type="submit" disabled={savingProfile}>
+                  {savingProfile ? 'Saving…' : 'Save Profile'}
+                </button>
+                <button className="btn secondary" type="button" onClick={handleCancelEdit}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </>
+        )}
       </div>
 
       {/* ── Verification Document card ────────────────────── */}

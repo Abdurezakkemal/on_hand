@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth, apiFetch } from '../../lib/useAuth';
 
@@ -14,15 +14,23 @@ export default function AdminVerifications() {
   const [reason, setReason]             = useState('');
   const [actionMsg, setActionMsg]       = useState('');
 
+  // Fix 5: polling interval ref so we can clear it on unmount
+  const pollRef = useRef(null);
+
   useEffect(() => {
     if (authLoading) return;
     if (!user) { router.push('/login'); return; }
     load();
+
+    // Fix 5: poll every 15 seconds (silent — no spinner)
+    pollRef.current = setInterval(() => load(true), 15000);
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user]);
 
-  const load = async () => {
-    setLoading(true);
+  // silent=true used by the poller — skips loading spinner
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     setNotAuthorized(false);
     try {
@@ -35,7 +43,7 @@ export default function AdminVerifications() {
         setError(err.message);
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -92,7 +100,11 @@ export default function AdminVerifications() {
 
   return (
     <>
-      <h1>Admin Verification Queue</h1>
+      {/* Fix 5: header with refresh button */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 'var(--space-2)' }}>
+        <h1 style={{ margin: 0 }}>Admin Verification Queue</h1>
+        <button className="btn secondary" onClick={() => load()} style={{ fontSize: 13 }}>↻ Refresh</button>
+      </div>
       <p className="subtitle">Review provider documents and approve or reject verification.</p>
 
       {error     && <p className="error-text">⚠ {error}</p>}

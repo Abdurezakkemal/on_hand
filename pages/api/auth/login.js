@@ -1,6 +1,6 @@
 import dbConnect from '../../../lib/dbConnect';
 import User from '../../../models/User';
-import { comparePassword, signToken } from '../../../lib/auth';
+import { comparePassword, signToken, isAdminEmail } from '../../../lib/auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -27,11 +27,12 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
+    const admin = isAdminEmail(user.email);
     const token = signToken({ id: user._id.toString(), email: user.email, role: user.role, name: user.name });
 
     return res.status(200).json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, phone: user.phone || '', isAdmin: admin },
     });
   } catch (err) {
     console.error('login error:', err);

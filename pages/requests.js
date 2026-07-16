@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth, apiFetch } from '../lib/useAuth';
 
@@ -18,6 +18,29 @@ function SkeletonCard() {
       <div className="skeleton skeleton-title" style={{ width: '55%' }} />
       <div className="skeleton skeleton-sub" style={{ marginTop: 8, width: '35%' }} />
       <div className="skeleton skeleton-line" style={{ marginTop: 16, width: '80%' }} />
+    </div>
+  );
+}
+
+// Fix 8: display the other party's phone once a request is accepted/completed.
+function ContactInfo({ name, phone, status }) {
+  if (!phone || (status !== 'accepted' && status !== 'completed')) return null;
+  return (
+    <div
+      style={{
+        marginTop: 'var(--space-3)',
+        padding: 'var(--space-3) var(--space-4)',
+        background: 'var(--color-surface-2)',
+        border: '1px solid var(--color-border)',
+        borderRadius: 'var(--radius-md)',
+        fontSize: 14,
+      }}
+    >
+      <p style={{ margin: 0, fontWeight: 600 }}>📞 Contact {name}: {phone}</p>
+      <p className="muted" style={{ margin: '4px 0 0', fontSize: 12 }}>
+        Visible now that the request is accepted — use this to confirm the address,
+        price, and timing directly.
+      </p>
     </div>
   );
 }
@@ -93,21 +116,33 @@ export default function Requests() {
 
   const [sent, setSent]       = useState([]);
   const [received, setReceived] = useState([]);
-  const [tab, setTab]         = useState('sent');
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
   const [actionError, setActionError] = useState('');
   const [reviewingId, setReviewingId] = useState(null);
 
+  // Fix 5: polling interval ref so we can clear it on unmount
+  const pollRef = useRef(null);
+
   useEffect(() => {
     if (authLoading) return;
     if (!user) { router.push('/login'); return; }
     load();
+
+    // Fix 5: poll every 15 seconds
+    pollRef.current = setInterval(() => {
+      load(/* silent */ true);
+    }, 15000);
+
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user]);
 
-  const load = async () => {
-    setLoading(true);
+  // silent=true suppresses the loading spinner (used by the poller)
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const data = await apiFetch('/api/requests');
@@ -116,7 +151,7 @@ export default function Requests() {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -127,7 +162,7 @@ export default function Requests() {
         method: 'PATCH',
         body: JSON.stringify({ action }),
       });
-      load();
+      load(true);
     } catch (err) {
       setActionError(err.message);
     }
@@ -137,44 +172,91 @@ export default function Requests() {
     return (
       <>
         <h1>My Requests</h1>
-        <div className="tabs" style={{ marginBottom: 'var(--space-5)' }}>
-          <button className="active">Sent</button>
-          <button>Received</button>
-        </div>
         {[1, 2, 3].map((n) => <SkeletonCard key={n} />)}
       </>
     );
   }
 
   const now = new Date();
+  // Fix 4: derive the view from role, no tab bar
+  const isProvider = user && user.role === 'provider';
+
+  // Fix 5: Refresh button header shared by both views
+  const header = (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 'var(--space-2)' }}>
+      <h1 style={{ margin: 0 }}>My Requests</h1>
+      <button className="btn secondary" onClick={() => load()} style={{ fontSize: 13 }}>
+        ↻ Refresh
+      </button>
+    </div>
+  );
 
   return (
     <>
-      <h1>My Requests</h1>
-      <p className="subtitle">Requests you&apos;ve sent and requests you&apos;ve received.</p>
-
-      <div className="tabs">
-        <button
-          id="tab-sent"
-          className={tab === 'sent' ? 'active' : ''}
-          onClick={() => setTab('sent')}
-        >
-          Sent ({sent.length})
-        </button>
-        <button
-          id="tab-received"
-          className={tab === 'received' ? 'active' : ''}
-          onClick={() => setTab('received')}
-        >
-          Received ({received.length})
-        </button>
-      </div>
+      {header}
+      <p className="subtitle">
+        {isProvider ? 'Service requests you\'ve received from customers.' : 'Service requests you\'ve sent to providers.'}
+      </p>
 
       {error       && <p className="error-text">⚠ {error}</p>}
       {actionError && <p className="error-text">⚠ {actionError}</p>}
 
-      {/* ── Sent tab ───────────────────────────────────────── */}
-      {tab === 'sent' && (
+      {/* ── Fix 4: Providers see received only ─────────────── */}
+      {isProvider && (
+        <>
+          {received.length === 0 && (
+            <div className="empty-state">
+              <div className="empty-state-icon">📥</div>
+              <h3>No requests received yet</h3>
+              <p>When customers send you service requests, they&apos;ll appear here.</p>
+            </div>
+          )}
+          {received.map((r) => {
+            const canCancel = r.status === 'accepted' && new Date(r.scheduledDate) > now;
+            return (
+              <div key={r.id} className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
+                  <h3>{r.customerName}</h3>
+                  <StatusBadge status={r.status} />
+                </div>
+                <p className="muted" style={{ marginTop: 4 }}>
+                  Scheduled: {formatDate(r.scheduledDate)}
+                </p>
+                {r.message && (
+                  <p style={{ fontSize: 14, color: 'var(--color-text-2)', marginTop: 8 }}>
+                    {r.message}
+                  </p>
+                )}
+                {/* Fix 8: show customer phone once accepted/completed */}
+                <ContactInfo name={r.customerName} phone={r.otherPartyPhone} status={r.status} />
+                <div className="btn-row">
+                  {r.status === 'pending' && (
+                    <>
+                      <button className="btn success" onClick={() => doAction(r.id, 'accept')}>
+                        ✓ Accept
+                      </button>
+                      <button className="btn danger" onClick={() => doAction(r.id, 'decline')}>
+                        ✗ Decline
+                      </button>
+                    </>
+                  )}
+                  {canCancel && (
+                    <button className="btn secondary" onClick={() => doAction(r.id, 'cancel')}>
+                      Cancel
+                    </button>
+                  )}
+                  {r.status === 'accepted' && (
+                    <span className="muted">Waiting for customer to mark complete.</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {/* ── Fix 4: Customers see sent only ─────────────────── */}
+      {!isProvider && (
         <>
           {sent.length === 0 && (
             <div className="empty-state">
@@ -200,6 +282,8 @@ export default function Requests() {
                     {r.message}
                   </p>
                 )}
+                {/* Fix 8: show provider phone once accepted/completed */}
+                <ContactInfo name={r.providerName} phone={r.otherPartyPhone} status={r.status} />
                 <div className="btn-row">
                   {canCancel && (
                     <button className="btn secondary" onClick={() => doAction(r.id, 'cancel')}>
@@ -219,7 +303,7 @@ export default function Requests() {
                   reviewingId === r.id ? (
                     <ReviewForm
                       requestId={r.id}
-                      onDone={() => { setReviewingId(null); load(); }}
+                      onDone={() => { setReviewingId(null); load(true); }}
                     />
                   ) : (
                     <div className="btn-row">
@@ -232,58 +316,6 @@ export default function Requests() {
                 {r.status === 'completed' && r.hasReview && (
                   <p className="success-text">✓ You&apos;ve reviewed this job.</p>
                 )}
-              </div>
-            );
-          })}
-        </>
-      )}
-
-      {/* ── Received tab ───────────────────────────────────── */}
-      {tab === 'received' && (
-        <>
-          {received.length === 0 && (
-            <div className="empty-state">
-              <div className="empty-state-icon">📥</div>
-              <h3>No requests received yet</h3>
-              <p>When customers send you service requests, they&apos;ll appear here.</p>
-            </div>
-          )}
-          {received.map((r) => {
-            const canCancel = r.status === 'accepted' && new Date(r.scheduledDate) > now;
-            return (
-              <div key={r.id} className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
-                  <h3>{r.customerName}</h3>
-                  <StatusBadge status={r.status} />
-                </div>
-                <p className="muted" style={{ marginTop: 4 }}>
-                  Scheduled: {formatDate(r.scheduledDate)}
-                </p>
-                {r.message && (
-                  <p style={{ fontSize: 14, color: 'var(--color-text-2)', marginTop: 8 }}>
-                    {r.message}
-                  </p>
-                )}
-                <div className="btn-row">
-                  {r.status === 'pending' && (
-                    <>
-                      <button className="btn success" onClick={() => doAction(r.id, 'accept')}>
-                        ✓ Accept
-                      </button>
-                      <button className="btn danger" onClick={() => doAction(r.id, 'decline')}>
-                        ✗ Decline
-                      </button>
-                    </>
-                  )}
-                  {canCancel && (
-                    <button className="btn secondary" onClick={() => doAction(r.id, 'cancel')}>
-                      Cancel
-                    </button>
-                  )}
-                  {r.status === 'accepted' && (
-                    <span className="muted">Waiting for customer to mark complete.</span>
-                  )}
-                </div>
               </div>
             );
           })}

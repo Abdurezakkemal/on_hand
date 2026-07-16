@@ -11,6 +11,8 @@ const UserSchema = new mongoose.Schema({
   },
   passwordHash: { type: String, required: true },
   role: { type: String, enum: ['customer', 'provider'], required: true },
+  // Optional — only shared with the other party once a request is accepted/completed.
+  phone: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now },
 });
 

@@ -22,7 +22,7 @@ export default function Login() {
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'Login failed'); return; }
       saveAuth(data.token, data.user);
-      router.push('/');
+      router.push(data.user.role === 'provider' ? '/profile' : '/');
     } catch {
       setError('Something went wrong. Please try again.');
     } finally {
