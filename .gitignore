@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Local environment variables (IMPORTANT: Do not upload these)
+.env
+.env.local
+.env*.local
+
+# Production build outputs
+.next/
+dist/
+build/
+
+# System files
+.DS_Store
+Thumbs.db

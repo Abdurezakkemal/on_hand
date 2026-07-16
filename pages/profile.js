@@ -1,0 +1,251 @@
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import { useAuth, apiFetch } from '../lib/useAuth';
+import TrustScoreBar from '../components/TrustScoreBar';
+
+const CATEGORIES = [
+  'Electrician', 'Plumber', 'Tutor', 'Cleaner', 'Mover',
+  'Personal Trainer', 'Pet Sitter', 'Photographer', 'Private Chef / Caterer',
+];
+
+const STATUS_BADGE = {
+  unsubmitted: { className: 'badge-status',   label: 'Not submitted' },
+  pending:     { className: 'badge-pending',   label: '⏳ Pending review' },
+  approved:    { className: 'badge-verified',  label: '✓ Verified' },
+  rejected:    { className: 'badge-rejected',  label: '✗ Rejected' },
+};
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload  = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function Profile() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
+
+  const [profile, setProfile]       = useState(null);
+  const [category, setCategory]     = useState('');
+  const [bio, setBio]               = useState('');
+  const [location, setLocation]     = useState('');
+  const [photoUrl, setPhotoUrl]     = useState('');
+  const [docFile, setDocFile]       = useState(null);
+
+  const [loading, setLoading]           = useState(true);
+  const [error, setError]               = useState('');
+  const [message, setMessage]           = useState('');
+  const [savingProfile, setSavingProfile]   = useState(false);
+  const [submittingDoc, setSubmittingDoc]   = useState(false);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) { router.push('/login'); return; }
+    if (user.role !== 'provider') { router.push('/'); return; }
+    loadProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user]);
+
+  const loadProfile = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await apiFetch(`/api/providers/${user.id}`);
+      setProfile(data.provider);
+      setCategory(data.provider.category || '');
+      setBio(data.provider.bio || '');
+      setLocation(data.provider.location || '');
+      setPhotoUrl(data.provider.photoUrl || '');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    setSavingProfile(true);
+    try {
+      await apiFetch('/api/providers', {
+        method: 'POST',
+        body: JSON.stringify({ category, bio, location, photoUrl }),
+      });
+      setMessage('Profile saved successfully.');
+      loadProfile();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleSubmitDoc = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    if (!docFile) { setError('Choose a file to upload first.'); return; }
+    setSubmittingDoc(true);
+    try {
+      const dataUrl = await fileToDataUrl(docFile);
+      await apiFetch('/api/providers/verification', {
+        method: 'POST',
+        body: JSON.stringify({ docUrl: dataUrl }),
+      });
+      setMessage('Verification document submitted for review.');
+      setDocFile(null);
+      loadProfile();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmittingDoc(false);
+    }
+  };
+
+  if (authLoading || loading) {
+    return (
+      <div className="card">
+        <div className="skeleton skeleton-title" style={{ marginBottom: 16 }} />
+        <div className="skeleton skeleton-bar" />
+      </div>
+    );
+  }
+
+  if (!profile) return <p className="error-text">⚠ {error || 'Profile not found'}</p>;
+
+  const statusInfo = STATUS_BADGE[profile.verificationStatus] || STATUS_BADGE.unsubmitted;
+
+  return (
+    <>
+      <h1>My Profile</h1>
+      <p className="subtitle">Keep this up to date — it&apos;s what customers see.</p>
+
+      {/* ── Trust Score card ──────────────────────────────── */}
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
+          <h2 style={{ margin: 0 }}>Trust Score</h2>
+          <span className={`badge ${statusInfo.className}`}>{statusInfo.label}</span>
+        </div>
+
+        <TrustScoreBar score={profile.trustScore} large />
+
+        {profile.verificationStatus === 'rejected' && profile.verificationRejectionReason && (
+          <p className="error-text" style={{ marginTop: 'var(--space-3)' }}>
+            ✗ Rejection reason: {profile.verificationRejectionReason}
+          </p>
+        )}
+
+        {/* Score breakdown tiles */}
+        <div className="trust-breakdown">
+          <div className="trust-breakdown-item">
+            <span className="val">{profile.completedJobs}</span>
+            <span className="lbl">Jobs Done</span>
+          </div>
+          <div className="trust-breakdown-item">
+            <span className="val">{profile.repeatCustomers}</span>
+            <span className="lbl">Repeat Customers</span>
+          </div>
+          <div className="trust-breakdown-item">
+            <span
+              className="val"
+              style={{ color: (profile.providerCancellations || 0) > 0 ? 'var(--color-danger)' : 'var(--color-accent)' }}
+            >
+              {profile.providerCancellations || 0}
+            </span>
+            <span className="lbl">Your Cancels</span>
+          </div>
+          <div className="trust-breakdown-item">
+            <span
+              className="val"
+              style={{ color: profile.verificationStatus === 'approved' ? 'var(--color-success)' : 'var(--color-text-3)' }}
+            >
+              {profile.verificationStatus === 'approved' ? '+25' : '0'}
+            </span>
+            <span className="lbl">Verified Bonus</span>
+          </div>
+        </div>
+
+        <p className="muted" style={{ marginTop: 'var(--space-3)', fontSize: 12 }}>
+          Score = verified(25) + photo(5) + jobs(min 40) + repeats(min 20) − cancels×8
+        </p>
+      </div>
+
+      {/* ── Edit Profile card ─────────────────────────────── */}
+      <div className="card">
+        <h2>Edit Profile</h2>
+        <form onSubmit={handleSaveProfile}>
+          <div className="form-group">
+            <label htmlFor="prof-category">Category</label>
+            <select id="prof-category" value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Select a category</option>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="prof-bio">Bio</label>
+            <textarea
+              id="prof-bio"
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Tell customers about your experience…"
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="prof-location">Location</label>
+            <input
+              id="prof-location"
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="e.g. Downtown, Springfield"
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="prof-photo">Photo URL (optional)</label>
+            <input
+              id="prof-photo"
+              type="text"
+              value={photoUrl}
+              onChange={(e) => setPhotoUrl(e.target.value)}
+              placeholder="https://…"
+            />
+          </div>
+          <button className="btn" type="submit" disabled={savingProfile}>
+            {savingProfile ? 'Saving…' : 'Save Profile'}
+          </button>
+        </form>
+      </div>
+
+      {/* ── Verification Document card ────────────────────── */}
+      <div className="card">
+        <h2>Verification Document</h2>
+        <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
+          Upload a business license, certification, or ID photo. An admin will review it manually.
+          Getting verified adds +25 to your trust score.
+        </p>
+        <form onSubmit={handleSubmitDoc}>
+          <div className="form-group">
+            <label htmlFor="prof-doc">Document file</label>
+            <input
+              id="prof-doc"
+              type="file"
+              accept="image/*,.pdf"
+              onChange={(e) => setDocFile(e.target.files[0])}
+            />
+          </div>
+          <button className="btn secondary" type="submit" disabled={submittingDoc}>
+            {submittingDoc ? 'Submitting…' : 'Submit for Review'}
+          </button>
+        </form>
+      </div>
+
+      {error   && <p className="error-text">⚠ {error}</p>}
+      {message && <p className="success-text">✓ {message}</p>}
+    </>
+  );
+}
