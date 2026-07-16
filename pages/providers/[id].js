@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth, apiFetch } from '../../lib/useAuth';
 import TrustScoreBar from '../../components/TrustScoreBar';
+import DatePicker from 'react-datepicker';
 
 const STATUS_BADGE = {
   approved:    { className: 'badge-verified', label: '✓ Verified' },
@@ -45,7 +46,9 @@ export default function ProviderDetail() {
 
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [message, setMessageText]             = useState('');
-  const [scheduledDate, setScheduledDate]     = useState('');
+  // scheduledDate holds a JS Date object (for DatePicker), or null.
+  // We convert to ISO string only when submitting to the API.
+  const [scheduledDate, setScheduledDate]     = useState(null);
   const [sending, setSending]                 = useState(false);
   const [sendError, setSendError]             = useState('');
   const [sendSuccess, setSendSuccess]         = useState('');
@@ -81,11 +84,12 @@ export default function ProviderDetail() {
     try {
       await apiFetch('/api/requests', {
         method: 'POST',
-        body: JSON.stringify({ providerId: id, message, category: provider.category, scheduledDate }),
+        // Convert the Date object to ISO string for the API — same format as before.
+        body: JSON.stringify({ providerId: id, message, category: provider.category, scheduledDate: scheduledDate.toISOString() }),
       });
       setSendSuccess('Request sent! Track it under "My Requests".');
       setMessageText('');
-      setScheduledDate('');
+      setScheduledDate(null);
       // Bug 2 fix: close the form after success but DON'T hide the "Send Service Request" button.
       // The API has no restriction on multiple pending requests to the same provider, so the
       // customer should be able to send another request if they want to.
@@ -197,12 +201,20 @@ export default function ProviderDetail() {
             </div>
             <div className="form-group">
               <label htmlFor="req-date">Proposed date &amp; time</label>
-              <input
+              <DatePicker
                 id="req-date"
-                type="datetime-local"
-                value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
+                selected={scheduledDate}
+                onChange={(date) => setScheduledDate(date)}
+                showTimeSelect
+                timeFormat="HH:mm"
+                timeIntervals={15}
+                dateFormat="MMMM d, yyyy h:mm aa"
+                placeholderText="Pick a date and time…"
+                minDate={new Date()}
                 required
+                className="datepicker-input"
+                popperPlacement="bottom-start"
+                autoComplete="off"
               />
             </div>
             {sendError && <p className="error-text">⚠ {sendError}</p>}

@@ -61,6 +61,8 @@ const UserSchema = new mongoose.Schema({
   email:        { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
   role:         { type: String, enum: ['customer', 'provider'], required: true },
+  // Must match models/User.js exactly so seeded documents have the phone field.
+  phone:        { type: String, default: '' },
   createdAt:    { type: Date, default: Date.now },
 });
 const User = mongoose.models.User || mongoose.model('User', UserSchema);

@@ -6,6 +6,7 @@ import ServiceRequest from '../../../models/ServiceRequest';
 import User from '../../../models/User';
 import Review from '../../../models/Review';
 import { getUserFromReq } from '../../../lib/auth';
+import mongoose from 'mongoose';
 
 export default async function handler(req, res) {
   await dbConnect();
@@ -15,15 +16,38 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
+      // Cast the JWT string id to a real ObjectId so Mongoose compares
+      // BSON ObjectId ↔ BSON ObjectId. This also ensures legacy documents
+      // that were saved before proper casting was in place are still matched.
+      let userOid;
+      try {
+        userOid = new mongoose.Types.ObjectId(user.id);
+      } catch {
+        // If id is somehow not a valid ObjectId hex string, fall back to the
+        // raw string — Mongoose will do its best to cast it.
+        userOid = user.id;
+      }
+
       // A logged-in user might be a customer (requests they sent) or a
       // provider (requests they received) - return whichever applies.
-      const asCustomer = await ServiceRequest.find({ customerId: user.id })
+      const asCustomer = await ServiceRequest.find({ customerId: userOid })
         .populate('providerId', 'name phone')
         .sort({ createdAt: -1 });
 
-      const asProvider = await ServiceRequest.find({ providerId: user.id })
+      const asProvider = await ServiceRequest.find({ providerId: userOid })
         .populate('customerId', 'name phone')
         .sort({ createdAt: -1 });
+
+      // Debug: log the first raw result of each populate so we can confirm
+      // fields are hydrated (remove once confirmed working).
+      if (process.env.NODE_ENV !== 'production') {
+        if (asCustomer.length > 0) {
+          console.log('[DEBUG] asCustomer[0].providerId after populate:', asCustomer[0].providerId);
+        }
+        if (asProvider.length > 0) {
+          console.log('[DEBUG] asProvider[0].customerId after populate:', asProvider[0].customerId);
+        }
+      }
 
       const completedSentIds = asCustomer
         .filter((r) => r.status === 'completed')

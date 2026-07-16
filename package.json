@@ -9,11 +9,12 @@
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
+    "bcryptjs": "2.4.3",
+    "jsonwebtoken": "9.0.2",
+    "mongoose": "8.24.1",
     "next": "14.2.35",
     "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "mongoose": "8.24.1",
-    "bcryptjs": "2.4.3",
-    "jsonwebtoken": "9.0.2"
+    "react-datepicker": "^9.1.0",
+    "react-dom": "18.3.1"
   }
 }

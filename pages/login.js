@@ -34,7 +34,7 @@ export default function Login() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <span style={{ fontWeight: 800, fontSize: 15 }}>Home Service Directory</span>
+          <span style={{ fontWeight: 800, fontSize: 15 }}>OnHand</span>
         </div>
         <h1>Welcome back</h1>
         <form onSubmit={handleSubmit}>

@@ -38,9 +38,46 @@ function ContactInfo({ name, phone, status }) {
     >
       <p style={{ margin: 0, fontWeight: 600 }}>📞 Contact {name}: {phone}</p>
       <p className="muted" style={{ margin: '4px 0 0', fontSize: 12 }}>
-        Visible now that the request is accepted — use this to confirm the address,
-        price, and timing directly.
-      </p>
+          Now that this request is accepted, contact them directly to confirm the exact address, price, and timing.
+        </p>
+    </div>
+  );
+}
+
+// Clickable star rating (1-5). Hover previews a rating; click locks it in.
+// The parent controls `value` (integer 1-5) and receives updates via `onChange(n)`.
+function StarRating({ value, onChange }) {
+  const [hovered, setHovered] = useState(null);
+  const display = hovered ?? value;
+  return (
+    <div
+      role="group"
+      aria-label="Rating"
+      style={{ display: 'flex', gap: 4, cursor: 'pointer', fontSize: 28, userSelect: 'none' }}
+      onMouseLeave={() => setHovered(null)}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <span
+          key={n}
+          role="radio"
+          aria-label={`${n} star${n === 1 ? '' : 's'}`}
+          aria-checked={value === n}
+          tabIndex={0}
+          onClick={() => onChange(n)}
+          onMouseEnter={() => setHovered(n)}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onChange(n)}
+          style={{
+            color: n <= display ? '#f5a623' : 'var(--color-border)',
+            transition: 'color 0.1s ease',
+            lineHeight: 1,
+          }}
+        >
+          ★
+        </span>
+      ))}
+      <span style={{ fontSize: 13, color: 'var(--color-text-3)', alignSelf: 'center', marginLeft: 6 }}>
+        {display} / 5
+      </span>
     </div>
   );
 }
@@ -80,18 +117,8 @@ function ReviewForm({ requestId, onDone }) {
       }}
     >
       <div className="form-group">
-        <label htmlFor={`rating-${requestId}`}>Rating</label>
-        <select
-          id={`rating-${requestId}`}
-          value={rating}
-          onChange={(e) => setRating(Number(e.target.value))}
-        >
-          {[5, 4, 3, 2, 1].map((n) => (
-            <option key={n} value={n}>
-              {'★'.repeat(n)}{'☆'.repeat(5 - n)} ({n} star{n === 1 ? '' : 's'})
-            </option>
-          ))}
-        </select>
+        <label>Rating</label>
+        <StarRating value={rating} onChange={setRating} />
       </div>
       <div className="form-group">
         <label htmlFor={`comment-${requestId}`}>Comment</label>

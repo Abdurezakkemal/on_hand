@@ -15,7 +15,7 @@ export default function Navbar() {
     <div className="navbar">
       <div className="navbar-inner">
         <Link href="/" className="navbar-brand">
-          Home Service Directory
+          OnHand
         </Link>
         <div className="navbar-links">
           <Link href="/">Browse</Link>

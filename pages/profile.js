@@ -45,6 +45,8 @@ export default function Profile() {
   const [message, setMessage]           = useState('');
   const [savingProfile, setSavingProfile]   = useState(false);
   const [submittingDoc, setSubmittingDoc]   = useState(false);
+  // FIX 3: doc section is collapsed (read-only) by default
+  const [isDocEditing, setIsDocEditing]     = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -120,6 +122,7 @@ export default function Profile() {
       });
       setMessage('Verification document submitted for review.');
       setDocFile(null);
+      setIsDocEditing(false); // FIX 3: collapse back to read-only summary
       loadProfile();
     } catch (err) {
       setError(err.message);
@@ -311,27 +314,83 @@ export default function Profile() {
         )}
       </div>
 
-      {/* ── Verification Document card ────────────────────── */}
+      {/* ── FIX 3: Verification Document card ────────────── */}
       <div className="card">
-        <h2>Verification Document</h2>
-        <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
-          Upload a business license, certification, or ID photo. An admin will review it manually.
-          Getting verified adds +25 to your trust score.
-        </p>
-        <form onSubmit={handleSubmitDoc}>
-          <div className="form-group">
-            <label htmlFor="prof-doc">Document file</label>
-            <input
-              id="prof-doc"
-              type="file"
-              accept="image/*,.pdf"
-              onChange={(e) => setDocFile(e.target.files[0])}
-            />
-          </div>
-          <button className="btn secondary" type="submit" disabled={submittingDoc}>
-            {submittingDoc ? 'Submitting…' : 'Submit for Review'}
-          </button>
-        </form>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
+          <h2 style={{ margin: 0 }}>Verification Document</h2>
+          <span className={`badge ${statusInfo.className}`}>{statusInfo.label}</span>
+        </div>
+
+        {!isDocEditing ? (
+          /* ── read-only summary ── */
+          <>
+            {profile.verificationStatus === 'unsubmitted' && (
+              <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
+                You haven&apos;t submitted a verification document yet. Upload a business license,
+                certification, or ID photo to get verified and earn +25 to your trust score.
+              </p>
+            )}
+            {profile.verificationStatus === 'pending' && (
+              <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
+                Document submitted — awaiting admin review.
+              </p>
+            )}
+            {profile.verificationStatus === 'approved' && (
+              <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
+                Your document has been verified. ✓
+              </p>
+            )}
+            {profile.verificationStatus === 'rejected' && (
+              <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
+                Your previous document was rejected.
+                {profile.verificationRejectionReason && (
+                  <> Reason: <em>{profile.verificationRejectionReason}</em>.</>)}
+                {' '}Submit a new document below.
+              </p>
+            )}
+
+            {/* Show upload button only if unsubmitted or rejected */}
+            {(profile.verificationStatus === 'unsubmitted' || profile.verificationStatus === 'rejected') && (
+              <button
+                className="btn secondary"
+                type="button"
+                onClick={() => { setDocFile(null); setIsDocEditing(true); }}
+              >
+                {profile.verificationStatus === 'rejected' ? 'Resubmit Document' : 'Submit Document'}
+              </button>
+            )}
+          </>
+        ) : (
+          /* ── upload form ── */
+          <form onSubmit={handleSubmitDoc}>
+            <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
+              Upload a business license, certification, or ID photo. An admin will review it manually.
+              Getting verified adds +25 to your trust score.
+            </p>
+            <div className="form-group">
+              <label htmlFor="prof-doc">Document file</label>
+              <input
+                id="prof-doc"
+                type="file"
+                accept="image/*,.pdf"
+                onChange={(e) => setDocFile(e.target.files[0])}
+              />
+            </div>
+            <div className="btn-row">
+              <button className="btn secondary" type="submit" disabled={submittingDoc}>
+                {submittingDoc ? 'Submitting…' : 'Submit for Review'}
+              </button>
+              <button
+                className="btn secondary"
+                type="button"
+                onClick={() => { setDocFile(null); setIsDocEditing(false); }}
+                disabled={submittingDoc}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {error   && <p className="error-text">⚠ {error}</p>}

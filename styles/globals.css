@@ -842,7 +842,6 @@ button.btn.success:hover {
   margin: var(--space-5) 0;
 }
 
-/* ── Responsive ──────────────────────────────────────────────────────────────── */
 @media (max-width: 600px) {
   .hero h1 { font-size: 26px; }
   .container { padding: var(--space-4) var(--space-3) 60px; }
@@ -853,3 +852,136 @@ button.btn.success:hover {
   .provider-hero { flex-direction: column; align-items: flex-start; }
   .trust-breakdown { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ── react-datepicker — dark theme overrides ─────────────────────────────────── */
+
+/* Make the text-input itself match our input style */
+.datepicker-input {
+  width: 100% !important;
+  padding: 10px 14px !important;
+  background: var(--color-surface-2) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md) !important;
+  font-size: 14px !important;
+  font-family: inherit !important;
+  color: var(--color-text) !important;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast) !important;
+  outline: none !important;
+  cursor: pointer;
+}
+
+.datepicker-input:focus {
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 3px var(--color-accent-glow) !important;
+}
+
+/* Ensure the wrapper is full width */
+.react-datepicker-wrapper,
+.react-datepicker__input-container {
+  display: block;
+  width: 100%;
+}
+
+/* Popup calendar */
+.react-datepicker {
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-hover) !important;
+  font-family: 'Inter', sans-serif !important;
+  color: var(--color-text) !important;
+}
+
+/* Header (month + nav) */
+.react-datepicker__header {
+  background: var(--color-surface-2) !important;
+  border-bottom: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important;
+  padding: var(--space-3) !important;
+}
+
+.react-datepicker__current-month,
+.react-datepicker-time__header,
+.react-datepicker-year-header {
+  color: var(--color-text) !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+}
+
+/* Day-of-week labels */
+.react-datepicker__day-name {
+  color: var(--color-text-3) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+/* Individual day cells */
+.react-datepicker__day {
+  color: var(--color-text-2) !important;
+  border-radius: var(--radius-sm) !important;
+  transition: background var(--transition-fast), color var(--transition-fast) !important;
+}
+
+.react-datepicker__day:hover {
+  background: var(--color-accent-glow) !important;
+  color: var(--color-accent) !important;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background: var(--color-accent) !important;
+  color: #fff !important;
+}
+
+.react-datepicker__day--today {
+  font-weight: 700 !important;
+  color: var(--color-accent) !important;
+}
+
+.react-datepicker__day--disabled {
+  color: var(--color-text-3) !important;
+  opacity: 0.4 !important;
+}
+
+/* Navigation arrows */
+.react-datepicker__navigation-icon::before {
+  border-color: var(--color-text-3) !important;
+}
+
+.react-datepicker__navigation:hover .react-datepicker__navigation-icon::before {
+  border-color: var(--color-accent) !important;
+}
+
+/* Time picker column */
+.react-datepicker__time-container {
+  border-left: 1px solid var(--color-border) !important;
+}
+
+.react-datepicker__time-box {
+  background: var(--color-surface) !important;
+}
+
+.react-datepicker__time-list-item {
+  color: var(--color-text-2) !important;
+  transition: background var(--transition-fast) !important;
+}
+
+.react-datepicker__time-list-item:hover {
+  background: var(--color-accent-glow) !important;
+  color: var(--color-accent) !important;
+}
+
+.react-datepicker__time-list-item--selected {
+  background: var(--color-accent) !important;
+  color: #fff !important;
+}
+
+.react-datepicker__time-list-item--disabled {
+  opacity: 0.4 !important;
+}
+
+/* Triangle pointer */
+.react-datepicker__triangle {
+  display: none !important;
+}
+
