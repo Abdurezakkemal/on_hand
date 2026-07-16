@@ -18,19 +18,19 @@ export default function TrustScoreBar({ score, large = false }) {
   if (value >= 80) {
     tier = 'Highly Trusted';
     tierClass = 'trust-great';
-    barColor = 'linear-gradient(90deg, #22c55e, #06b6d4)';
+    barColor = 'var(--color-accent)';
   } else if (value >= 60) {
     tier = 'Trusted';
     tierClass = 'trust-good';
-    barColor = 'linear-gradient(90deg, #f59e0b, #22c55e)';
+    barColor = 'var(--color-accent)';
   } else if (value >= 30) {
     tier = 'Established';
     tierClass = 'trust-mid';
-    barColor = 'linear-gradient(90deg, #ef4444, #f59e0b)';
+    barColor = 'var(--color-accent)';
   } else {
     tier = 'New';
     tierClass = 'trust-low';
-    barColor = '#ef4444';
+    barColor = 'var(--color-accent)';
   }
 
   return (
@@ -41,20 +41,9 @@ export default function TrustScoreBar({ score, large = false }) {
           <span
             className="trust-score-tier badge"
             style={{
-              background: tierClass === 'trust-great' ? 'rgba(6,182,212,0.12)' :
-                          tierClass === 'trust-good'  ? 'rgba(34,197,94,0.12)' :
-                          tierClass === 'trust-mid'   ? 'rgba(245,158,11,0.12)' :
-                                                        'rgba(239,68,68,0.12)',
-              color: tierClass === 'trust-great' ? '#06b6d4' :
-                     tierClass === 'trust-good'  ? '#22c55e' :
-                     tierClass === 'trust-mid'   ? '#f59e0b' :
-                                                   '#ef4444',
-              border: `1px solid ${
-                tierClass === 'trust-great' ? 'rgba(6,182,212,0.25)' :
-                tierClass === 'trust-good'  ? 'rgba(34,197,94,0.25)' :
-                tierClass === 'trust-mid'   ? 'rgba(245,158,11,0.25)' :
-                                              'rgba(239,68,68,0.25)'
-              }`,
+              background: 'var(--color-surface-2)',
+              color: 'var(--color-text-2)',
+              border: '1px solid var(--color-border)',
               marginLeft: 0,
             }}
           >
@@ -65,10 +54,7 @@ export default function TrustScoreBar({ score, large = false }) {
               className="trust-score-number"
               style={{
                 fontSize: large ? 36 : 22,
-                color: tierClass === 'trust-great' ? '#06b6d4' :
-                       tierClass === 'trust-good'  ? '#22c55e' :
-                       tierClass === 'trust-mid'   ? '#f59e0b' :
-                                                     '#ef4444',
+                color: 'var(--color-accent)',
               }}
             >
               {value}

@@ -4,13 +4,29 @@ import User from '../../../models/User'; // eslint-disable-line no-unused-vars -
 import { getUserFromReq } from '../../../lib/auth';
 import { recalculateTrustScore } from '../../../lib/trustScore';
 
+const VISIBLE_CATEGORIES = [
+  'Electrician',
+  'Plumber',
+  'Handyman',
+  'Appliance Repair',
+  'HVAC',
+  'Painter',
+  'Landscaper',
+  'Tutor',
+  'Cleaner',
+  'Mover',
+];
+
 export default async function handler(req, res) {
   await dbConnect();
 
   if (req.method === 'GET') {
     try {
+      const user = getUserFromReq(req);
+      if (!user) return res.status(401).json({ error: 'Not authenticated' });
+
       const { category, location } = req.query;
-      const filter = {};
+      const filter = { category: { $in: VISIBLE_CATEGORIES } };
       if (category) filter.category = category;
       if (location) filter.location = new RegExp(location, 'i');
 

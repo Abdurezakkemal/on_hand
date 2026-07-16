@@ -18,11 +18,9 @@ export default function Navbar() {
           OnHand
         </Link>
         <div className="navbar-links">
-          <Link href="/">Browse</Link>
-          {!loading && user && <Link href="/requests">My Requests</Link>}
-          {!loading && user && user.role === 'provider' && (
-            <Link href="/profile">My Profile</Link>
-          )}
+          <Link href="/">Dashboard</Link>
+          <Link href="/requests">Requests</Link>
+          <Link href="/profile">Provider Profile</Link>
           {/* Fix 6: only show Admin Queue link if the server confirmed isAdmin */}
           {!loading && user && user.isAdmin && (
             <Link href="/admin/verifications">Admin Queue</Link>

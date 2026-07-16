@@ -2,6 +2,7 @@ import '../styles/globals.css';
 import 'react-datepicker/dist/react-datepicker.css';
 import Head from 'next/head';
 import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
 
 export default function App({ Component, pageProps }) {
   return (
@@ -14,6 +15,7 @@ export default function App({ Component, pageProps }) {
       <div className="container">
         <Component {...pageProps} />
       </div>
+      <Footer />
     </>
   );
 }

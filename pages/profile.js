@@ -4,8 +4,16 @@ import { useAuth, apiFetch } from '../lib/useAuth';
 import TrustScoreBar from '../components/TrustScoreBar';
 
 const CATEGORIES = [
-  'Electrician', 'Plumber', 'Tutor', 'Cleaner', 'Mover',
-  'Personal Trainer', 'Pet Sitter', 'Photographer', 'Private Chef / Caterer',
+  'Electrician',
+  'Plumber',
+  'Handyman',
+  'Appliance Repair',
+  'HVAC',
+  'Painter',
+  'Landscaper',
+  'Tutor',
+  'Cleaner',
+  'Mover',
 ];
 
 const STATUS_BADGE = {

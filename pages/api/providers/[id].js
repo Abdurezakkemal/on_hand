@@ -2,6 +2,7 @@ import dbConnect from '../../../lib/dbConnect';
 import ProviderProfile from '../../../models/ProviderProfile';
 import User from '../../../models/User';
 import Review from '../../../models/Review';
+import { getUserFromReq } from '../../../lib/auth';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -11,6 +12,9 @@ export default async function handler(req, res) {
 
   try {
     await dbConnect();
+    const viewer = getUserFromReq(req);
+    if (!viewer) return res.status(401).json({ error: 'Not authenticated' });
+
     const { id } = req.query;
 
     const profile = await ProviderProfile.findOne({ userId: id });
@@ -48,7 +52,6 @@ export default async function handler(req, res) {
         id: r._id,
         rating: r.rating,
         comment: r.comment,
-        customerName: r.customerId ? r.customerId.name : 'Former customer',
         createdAt: r.createdAt,
       })),
     });

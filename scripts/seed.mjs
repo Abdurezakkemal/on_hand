@@ -287,8 +287,8 @@ async function main() {
       email:  'priya@example.com',
       password: 'Priya1234!',
       profile: {
-        category: 'Pet Sitter',
-        bio: 'Certified animal carer. Dogs, cats, and small animals. Weekend availability.',
+        category: 'Handyman',
+        bio: 'Small repairs, furniture assembly, fixture installs, and general home maintenance.',
         location: 'Eastside',
         photoUrl: 'https://i.pravatar.cc/150?u=priya',
         verificationStatus: 'unsubmitted',  // fresh profile, no doc yet
@@ -299,8 +299,8 @@ async function main() {
       email:  'tom@example.com',
       password: 'Tom1234!',
       profile: {
-        category: 'Photographer',
-        bio: 'Portrait, event, and product photography. 5 years experience.',
+        category: 'Painter',
+        bio: 'Interior painting, patching, trim touch-ups, and clean finish work.',
         location: 'Midtown',
         photoUrl: 'https://i.pravatar.cc/150?u=tom',
         verificationStatus: 'rejected',     // admin rejected the submitted doc
@@ -312,8 +312,8 @@ async function main() {
       email:  'yuki@example.com',
       password: 'Yuki1234!',
       profile: {
-        category: 'Personal Trainer',
-        bio: 'Certified PT. Strength, HIIT, and mobility training. Online and in-person.',
+        category: 'HVAC',
+        bio: 'Heating and cooling tune-ups, diagnostics, and seasonal maintenance.',
         location: 'Southpark',
         photoUrl: 'https://i.pravatar.cc/150?u=yuki',
         verificationStatus: 'approved',     // has one provider-initiated cancel — shows penalty
@@ -376,15 +376,15 @@ async function main() {
   const carlosReq1 = await makeCompleted(bob, carlos, 90, 'Post-renovation deep clean');
 
   // Yuki — 2 completed jobs + 1 provider-initiated cancellation
-  const yukiReq1 = await makeCompleted(alice, yuki, 14, 'HIIT session');
-  const yukiReq2 = await makeCompleted(bob,   yuki, 7,  'Strength training');
+  const yukiReq1 = await makeCompleted(alice, yuki, 14, 'AC tune-up');
+  const yukiReq2 = await makeCompleted(bob,   yuki, 7,  'Heating system inspection');
 
   // Yuki cancellation — the PROVIDER cancelled this accepted request
   await ServiceRequest.create({
     customerId:    chloe.user._id,
     providerId:    yuki.user._id,
-    message:       'Weekly training plan kickoff',
-    category:      'Personal Trainer',
+    message:       'Thermostat replacement',
+    category:      'HVAC',
     status:        'cancelled',
     cancelledBy:   yuki.user._id,   // ← provider-initiated → penalty applies
     scheduledDate: daysAgo(3),
@@ -405,8 +405,8 @@ async function main() {
   await ServiceRequest.create({
     customerId:   bob.user._id,
     providerId:   priya.user._id,
-    message:      'Need someone to watch my dog this weekend',
-    category:     'Pet Sitter',
+    message:      'Need help mounting shelves and fixing a cabinet door',
+    category:     'Handyman',
     status:       'pending',
     scheduledDate: daysFromNow(5),
   });

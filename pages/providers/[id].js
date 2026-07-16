@@ -37,7 +37,7 @@ function SkeletonDetail() {
 export default function ProviderDetail() {
   const router = useRouter();
   const { id } = router.query;
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const [provider, setProvider]   = useState(null);
   const [reviews, setReviews]     = useState([]);
@@ -54,22 +54,25 @@ export default function ProviderDetail() {
   const [sendSuccess, setSendSuccess]         = useState('');
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.push('/login');
+      return;
+    }
     if (!id) return;
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [authLoading, user, id]);
 
   const load = async () => {
     setLoading(true);
     setError('');
     try {
-      const res  = await fetch(`/api/providers/${id}`);
-      const data = await res.json();
-      if (!res.ok) { setError(data.error || 'Failed to load provider'); return; }
+      const data = await apiFetch(`/api/providers/${id}`);
       setProvider(data.provider);
       setReviews(data.reviews || []);
-    } catch {
-      setError('Failed to load provider');
+    } catch (err) {
+      setError(err.message || 'Failed to load provider');
     } finally {
       setLoading(false);
     }
@@ -101,7 +104,7 @@ export default function ProviderDetail() {
     }
   };
 
-  if (loading) return <SkeletonDetail />;
+  if (authLoading || loading) return <SkeletonDetail />;
   if (error)   return <p className="error-text">⚠ {error}</p>;
   if (!provider) return null;
 
@@ -260,7 +263,7 @@ export default function ProviderDetail() {
             {'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}
           </div>
           <div className="review-meta">
-            {r.customerName} · {new Date(r.createdAt).toLocaleDateString()}
+            {new Date(r.createdAt).toLocaleDateString()}
           </div>
           {r.comment && <p className="review-comment">{r.comment}</p>}
         </div>
