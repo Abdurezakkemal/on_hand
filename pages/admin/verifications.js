@@ -102,13 +102,34 @@ export default function AdminVerifications() {
     <>
       {/* Fix 5: header with refresh button */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 'var(--space-2)' }}>
-        <h1 style={{ margin: 0 }}>Admin Verification Queue</h1>
+        <div>
+          <h1 style={{ margin: 0 }}>Admin Dashboard</h1>
+          <p className="subtitle" style={{ marginTop: 4, marginBottom: 0 }}>
+            Welcome back, <strong>{user?.name || 'Admin'}</strong>. Review pending provider verifications.
+          </p>
+        </div>
         <button className="btn secondary" onClick={() => load()} style={{ fontSize: 13 }}>↻ Refresh</button>
       </div>
-      <p className="subtitle">Review provider documents and approve or reject verification.</p>
 
       {error     && <p className="error-text">⚠ {error}</p>}
       {actionMsg && <p className="success-text">✓ {actionMsg}</p>}
+
+      {/* Admin Stats Card */}
+      <div className="card" style={{ background: 'var(--color-surface-2)', marginBottom: 'var(--space-4)' }}>
+        <h3 style={{ marginBottom: 'var(--space-3)' }}>Verification Queue</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-4)' }}>
+          <div>
+            <div style={{ fontSize: 32, fontWeight: 800, color: 'var(--color-accent)' }}>{submissions.length}</div>
+            <div className="muted">Pending Submissions</div>
+          </div>
+          <div>
+            <div style={{ fontSize: 14, color: 'var(--color-text-2)', lineHeight: 1.6 }}>
+              Review provider credentials to maintain platform trust and quality. 
+              Approved providers receive +25 trust score bonus.
+            </div>
+          </div>
+        </div>
+      </div>
 
       {submissions.length === 0 && (
         <div className="empty-state">

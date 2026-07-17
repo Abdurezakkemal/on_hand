@@ -690,7 +690,7 @@ button.btn.success:hover {
 }
 
 .hero h1 .accent {
-  color: var(--color-accent);
+  color: #141413;
 }
 
 .hero p {
@@ -1113,7 +1113,10 @@ h3 {
   max-width: 640px;
 }
 
-.hero h1 .accent,
+.hero h1 .accent {
+  color: #141413;
+}
+
 .provider-card-cat,
 .trust-breakdown-item .val,
 .navbar-user-pill .role-tag {
@@ -1138,10 +1141,11 @@ h3 {
 }
 
 .dashboard-panel {
-  background: #181715;
-  color: #faf9f5;
+  background: #EFE9DE;
+  color: #141413;
   border-radius: var(--radius-lg);
   padding: 32px;
+  border: 1px solid #e6dfd8;
 }
 
 .dashboard-panel-top,
@@ -1165,13 +1169,14 @@ h3 {
   font-size: 76px;
   line-height: 0.9;
   font-weight: 500;
+  color: #141413;
 }
 
 .dashboard-metric span,
 .dashboard-list span,
 .site-footer p,
 .site-footer a {
-  color: #a09d96;
+  color: #3d3d3a;
 }
 
 .dashboard-list {
@@ -1181,7 +1186,7 @@ h3 {
 }
 
 .dashboard-list span {
-  border-top: 1px solid #252320;
+  border-top: 1px solid #e6dfd8;
   padding-top: 10px;
 }
 
@@ -1199,9 +1204,9 @@ h3 {
 }
 
 .feature-card.dark {
-  background: #181715;
-  color: #faf9f5;
-  border-color: #181715;
+  background: #EFE9DE;
+  color: #141413;
+  border-color: #e6dfd8;
 }
 
 .feature-card p {
@@ -1209,7 +1214,7 @@ h3 {
 }
 
 .feature-card.dark p {
-  color: #a09d96;
+  color: #3d3d3a;
 }
 
 button.btn,

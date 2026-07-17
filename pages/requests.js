@@ -186,6 +186,11 @@ export default function Requests() {
       router.push('/login');
       return;
     }
+    // Redirect admins to their dashboard
+    if (user.isAdmin) {
+      router.push('/admin/verifications');
+      return;
+    }
     load();
     pollRef.current = setInterval(() => load(true), 15000);
     return () => {

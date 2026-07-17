@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import Link from 'next/link';
 import ProviderCard from '../components/ProviderCard';
 import { useAuth, apiFetch } from '../lib/useAuth';
@@ -35,6 +36,7 @@ function SkeletonCard() {
 
 export default function Home() {
   const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [providers, setProviders] = useState([]);
   const [category, setCategory] = useState('');
   const [location, setLocation] = useState('');
@@ -43,6 +45,13 @@ export default function Home() {
 
   useEffect(() => {
     if (authLoading) return;
+    
+    // Redirect admins to their verification queue
+    if (user && user.isAdmin) {
+      router.push('/admin/verifications');
+      return;
+    }
+    
     if (!user) {
       setProviders([]);
       setLoading(false);
@@ -74,7 +83,7 @@ export default function Home() {
         <div>
           <span className="eyebrow">OnHand service dashboard</span>
           <h1>
-            Find a <span className="accent">trusted</span> provider without the guesswork.
+            Find a <span style={{ color: '#141413' }}>trusted</span> provider without the guesswork.
           </h1>
           <p>
             OnHand ranks providers by verified activity, completed jobs, repeat customers,
@@ -87,19 +96,19 @@ export default function Home() {
             </div>
           )}
         </div>
-        <div className="dashboard-panel" aria-label="OnHand dashboard summary">
+        <div className="dashboard-panel" aria-label="OnHand dashboard summary" style={{ background: '#EFE9DE', color: '#141413', border: '1px solid #e6dfd8' }}>
           <div className="dashboard-panel-top">
-            <span>Trust Signals</span>
+            <span style={{ color: '#141413' }}>Trust Signals</span>
             <span className="badge badge-verified">Verified</span>
           </div>
           <div className="dashboard-metric">
-            <strong>100</strong>
-            <span>maximum trust score</span>
+            <strong style={{ color: '#141413' }}>100</strong>
+            <span style={{ color: '#3d3d3a' }}>maximum trust score</span>
           </div>
           <div className="dashboard-list">
-            <span>Completed jobs</span>
-            <span>Repeat customers</span>
-            <span>Credential review</span>
+            <span style={{ color: '#3d3d3a', borderTop: '1px solid #e6dfd8' }}>Completed jobs</span>
+            <span style={{ color: '#3d3d3a', borderTop: '1px solid #e6dfd8' }}>Repeat customers</span>
+            <span style={{ color: '#3d3d3a', borderTop: '1px solid #e6dfd8' }}>Credential review</span>
           </div>
         </div>
       </div>
@@ -110,7 +119,7 @@ export default function Home() {
             <h2>For Customers</h2>
             <p>Sign in to browse provider details, send service requests, and track pending or completed jobs.</p>
           </section>
-          <section className="feature-card dark">
+          <section className="feature-card" style={{ background: '#EFE9DE', color: '#141413' }}>
             <h2>For Providers</h2>
             <p>Create a profile, submit verification, receive customer requests, and build your trust score.</p>
           </section>

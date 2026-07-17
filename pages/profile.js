@@ -59,6 +59,11 @@ export default function Profile() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { router.push('/login'); return; }
+    // Redirect admins to their dashboard
+    if (user.isAdmin) {
+      router.push('/admin/verifications');
+      return;
+    }
     if (user.role !== 'provider') { router.push('/'); return; }
     loadProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps

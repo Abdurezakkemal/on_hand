@@ -59,6 +59,11 @@ export default function ProviderDetail() {
       router.push('/login');
       return;
     }
+    // Redirect admins to their dashboard
+    if (user.isAdmin) {
+      router.push('/admin/verifications');
+      return;
+    }
     if (!id) return;
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
